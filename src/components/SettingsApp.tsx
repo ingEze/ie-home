@@ -26,8 +26,14 @@ export default function SettingsApp() {
     <div className="space-y-4">
       {error && <Notice tone="danger">{error}</Notice>}
       <General key={`g${version}`} data={data} update={update} />
-      <section className="panel">
-        <h2 className="font-semibold">Márgenes por categoría</h2>
+      <CategoryManager data={data} update={update} />
+      <details className="panel group" open>
+        <summary className="cursor-pointer list-none font-semibold">
+          <span className="inline-flex min-h-11 w-full items-center justify-between gap-3">
+            Márgenes por categoría
+            <span className="text-muted transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
+          </span>
+        </summary>
         <p className="mt-1 mb-4 max-w-2xl text-sm text-muted">
           Margen neto sobre el precio de venta. Los valores iniciales son
           parámetros de ejemplo para ajustar a tu negocio, no datos de mercado.
@@ -42,7 +48,7 @@ export default function SettingsApp() {
             />
           ))}
         </div>
-      </section>
+      </details>
       {isCloud && <Team />}
       {isCloud && (
         <Account
@@ -57,6 +63,81 @@ export default function SettingsApp() {
         onImported={() => setVersion((value) => value + 1)}
       />
     </div>
+  )
+}
+
+function CategoryManager({ data, update }: { data: AppData; update: Update }) {
+  const [name, setName] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const normalized = name.trim()
+  const duplicate = data.settings.categories.some(
+    (category) => category.name.toLowerCase() === normalized.toLowerCase()
+  )
+
+  const add = async () => {
+    setMessage('')
+    setError('')
+    if (!normalized) {
+      setError('Escribir un nombre')
+      return
+    }
+    if (duplicate) {
+      setError('Esa categoría ya existe')
+      return
+    }
+    const template = data.settings.categories[0]
+    if (!template) return
+    const saved = await update((previous) => ({
+      ...previous,
+      settings: {
+        ...previous.settings,
+        categories: [
+          ...previous.settings.categories,
+          { ...template, id: crypto.randomUUID(), name: normalized },
+        ],
+      },
+    }))
+    if (saved) {
+      setName('')
+      setMessage('Categoría agregada.')
+    }
+  }
+
+  return (
+    <section className="panel space-y-4">
+      <div>
+        <h2 className="font-semibold">Categorías</h2>
+        <p className="mt-1 text-sm text-muted">
+          Creá categorías nuevas y administralas desde esta sección.
+        </p>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <div className="min-w-0 flex-1">
+          <Field
+            label="Nombre de la categoría"
+            text
+            value={name}
+            onChange={(value) => {
+              setName(value.slice(0, 40))
+              setError('')
+              setMessage('')
+            }}
+            error={error}
+            placeholder="Ej.: Jardín"
+          />
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary sm:mt-7"
+          disabled={!normalized || duplicate}
+          onClick={() => void add()}
+        >
+          Agregar categoría
+        </button>
+      </div>
+      {message && <Notice>{message}</Notice>}
+    </section>
   )
 }
 
@@ -300,6 +381,11 @@ function CategoryEditor({
               : 'Completar el nombre'
         }
       />
+      {category.updatedBy && (
+        <p className="text-xs text-muted">
+          Última modificación: {category.updatedBy}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {field('fast', STRATEGIES[0]!.label)}
         {field('balanced', STRATEGIES[1]!.label)}
@@ -380,11 +466,11 @@ export function Sales({ data, update }: { data: AppData; update: Update }) {
   const recovered = readNumber(draft.recovered, 100_000_000, true)
   const valid = Boolean(
     draft.date &&
-      !amount.error &&
-      !invested.error &&
-      !recovered.error &&
-      (!draft.pendingPayment ||
-        (draft.customerName.trim() && draft.customerPhone.trim()))
+    !amount.error &&
+    !invested.error &&
+    !recovered.error &&
+    (!draft.pendingPayment ||
+      (draft.customerName.trim() && draft.customerPhone.trim()))
   )
   const money = (cents: number) => formatMoney(cents, data.settings.currency)
   const totalSold = data.sales.reduce((sum, sale) => sum + sale.amountCents, 0)
@@ -415,8 +501,12 @@ export function Sales({ data, update }: { data: AppData; update: Update }) {
       recoveredCents: Math.round(recovered.value * 100),
       paymentMethod: draft.paymentMethod,
       pendingPayment: draft.pendingPayment,
-      customerName: draft.pendingPayment ? draft.customerName.trim().slice(0, 80) : '',
-      customerPhone: draft.pendingPayment ? draft.customerPhone.trim().slice(0, 40) : '',
+      customerName: draft.pendingPayment
+        ? draft.customerName.trim().slice(0, 80)
+        : '',
+      customerPhone: draft.pendingPayment
+        ? draft.customerPhone.trim().slice(0, 40)
+        : '',
     }
     const saved = await update((previous) => ({
       ...previous,
@@ -605,6 +695,11 @@ export function Sales({ data, update }: { data: AppData; update: Update }) {
                         : 'Transferencia'}
                       {sale.pendingPayment && ' · Pago pendiente'}
                     </p>
+                    {sale.updatedBy && (
+                      <p className="text-xs text-muted">
+                        Última modificación: {sale.updatedBy}
+                      </p>
+                    )}
                     {sale.pendingPayment && (
                       <p className="text-sm text-warn">
                         {sale.customerName} · {sale.customerPhone}

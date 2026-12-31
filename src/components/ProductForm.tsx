@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react'
 import { STRATEGIES } from '../lib/pricing';
 import type { Category } from '../lib/types';
 import type { FormErrors, ProductForm as Form } from '../lib/validation';
@@ -9,7 +9,6 @@ interface Props {
   errors: FormErrors;
   categories: Category[];
   onChange: <K extends keyof Form>(key: K, value: Form[K]) => void;
-  onAddCategory: (name: string) => Promise<string | null>;
 }
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -19,19 +18,12 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   </fieldset>
 );
 
-export default function ProductForm({ form, errors, categories, onChange, onAddCategory }: Props) {
-  const [newCategory, setNewCategory] = useState('');
-  const [categoryError, setCategoryError] = useState('');
+export default function ProductForm({ form, errors, categories, onChange }: Props) {
   const bind = (key: Exclude<keyof Form, 'strategy'>) => ({
     value: form[key],
     error: errors[key],
     onChange: (value: string) => onChange(key, value),
   });
-  const addCategory = async () => {
-    const problem = await onAddCategory(newCategory);
-    setCategoryError(problem ?? '');
-    if (!problem) setNewCategory('');
-  };
 
   return (
     <form className="panel space-y-6" noValidate onSubmit={(event) => event.preventDefault()}>
@@ -44,16 +36,6 @@ export default function ProductForm({ form, errors, categories, onChange, onAddC
           <Field label="Costo de compra por unidad" suffix="$" hint="Usar coma para los decimales" {...bind('unitCost')} />
           <Field label="Cantidad comprada" suffix="u." {...bind('quantity')} />
         </div>
-        <details className="mt-3">
-          <summary className="py-2 text-sm font-semibold text-brand">Crear una categoría</summary>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <input className="field min-w-0" aria-label="Nombre de la nueva categoría" maxLength={40} value={newCategory}
-              onChange={(event) => setNewCategory(event.target.value)}
-              onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void addCategory(); } }} />
-            <button type="button" className="btn btn-secondary shrink-0" onClick={() => void addCategory()}>Agregar categoría</button>
-          </div>
-          {categoryError && <p className="mt-1 text-xs text-danger">{categoryError}</p>}
-        </details>
       </Group>
       <Group title="Gastos del lote completo">
         <div className="grid-fields">

@@ -41,6 +41,7 @@ export default function ProductsApp() {
               <div className="min-w-0">
                 <h2 className="font-semibold break-words">{product.name || 'Sin nombre'}</h2>
                 <p className="text-sm text-muted">{category?.name}, {product.quantity} unidades</p>
+                {product.updatedBy && <p className="text-xs text-muted">Última modificación: {product.updatedBy}</p>}
               </div>
               <dl className="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-3">
                 <Figure label="Costo real" value={formatMoney(costs.unitCost, settings.currency)} />

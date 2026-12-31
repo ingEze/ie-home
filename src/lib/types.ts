@@ -7,6 +7,7 @@ export interface Category {
   name: string;
   margins: Record<Strategy, number>;
   minMarginBps: number;
+  updatedBy?: string;
 }
 
 export interface ProductInput {
@@ -29,6 +30,7 @@ export interface ProductInput {
 export interface Product extends ProductInput {
   id: string;
   updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface Settings {
@@ -39,6 +41,7 @@ export interface Settings {
   partnerShareBps: number;
   partners: number;
   categories: Category[];
+  updatedBy?: string;
 }
 
 export type PaymentMethod = 'cash' | 'transfer';
@@ -54,6 +57,7 @@ export interface Sale {
   pendingPayment: boolean
   customerName: string
   customerPhone: string
+  updatedBy?: string
 }
 
 export interface AppData {

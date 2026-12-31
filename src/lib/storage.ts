@@ -17,6 +17,7 @@ const saleSchema = z.object({
   pendingPayment: z.boolean().default(false),
   customerName: z.string().max(80).default(''),
   customerPhone: z.string().max(40).default(''),
+  updatedBy: z.string().max(40).optional(),
 });
 
 const categorySchema = z.object({
@@ -24,6 +25,7 @@ const categorySchema = z.object({
   name: z.string().min(1).max(40),
   margins: z.object({ fast: margin, balanced: margin, premium: margin }),
   minMarginBps: margin,
+  updatedBy: z.string().max(40).optional(),
 });
 
 const productSchema = z.object({
@@ -43,6 +45,7 @@ const productSchema = z.object({
   paymentCommissionBps: bps,
   fixedFee: cents,
   intendedPrice: cents.nullable(),
+  updatedBy: z.string().max(40).optional(),
 });
 
 export const appDataSchema = z.object({
@@ -55,6 +58,7 @@ export const appDataSchema = z.object({
     partnerShareBps: bps.default(2_000),
     partners: z.number().int().min(1).max(20),
     categories: z.array(categorySchema).min(1),
+    updatedBy: z.string().max(40).optional(),
   }),
   products: z.array(productSchema),
   sales: z.array(saleSchema).default([]),

@@ -3,6 +3,6 @@ import Layout from '../layouts/Layout.astro';
 import RegisterApp from '../components/RegisterApp';
 ---
 
-<Layout title="Registro" heading="Registro">
+<Layout title="Registro" heading="Registro" navigation={false}>
   <RegisterApp client:only="react" />
 </Layout>

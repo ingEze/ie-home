@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCloud } from '../lib/cloud';
+import { currentActor } from '../lib/account';
 import { AuthRequired, Conflict, NotAllowed } from '../lib/errors';
 import { repository } from '../lib/repository';
 import { STORAGE_KEY } from '../lib/storage';
@@ -66,7 +67,27 @@ export function useStore() {
 
   const update = useCallback((change: (previous: AppData) => AppData) => enqueue(async (): Promise<boolean> => {
     if (!current.current) return false;
-    const next = change(current.current);
+    const previous = current.current;
+    const next = change(previous);
+    if (isCloud) {
+      const actor = await currentActor();
+      next.settings.updatedBy = actor;
+      const previousProducts = new Map(previous.products.map((item) => [item.id, item]));
+      const previousSales = new Map(previous.sales.map((item) => [item.id, item]));
+      const previousCategories = new Map(previous.settings.categories.map((item) => [item.id, item]));
+      next.products = next.products.map((item) => {
+        const old = previousProducts.get(item.id);
+        return old === item || JSON.stringify(old) === JSON.stringify(item) ? item : { ...item, updatedBy: actor };
+      });
+      next.sales = next.sales.map((item) => {
+        const old = previousSales.get(item.id);
+        return old === item || JSON.stringify(old) === JSON.stringify(item) ? item : { ...item, updatedBy: actor };
+      });
+      next.settings.categories = next.settings.categories.map((item) => {
+        const old = previousCategories.get(item.id);
+        return old === item || JSON.stringify(old) === JSON.stringify(item) ? item : { ...item, updatedBy: actor };
+      });
+    }
     try {
       try {
         await repository.save(next);

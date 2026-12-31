@@ -41,8 +41,10 @@ export default function RegisterApp() {
       else if (result === 'confirm-email') setStatus('confirm');
       else if (result === 'exists') setError('Ese correo ya tiene una cuenta. Ingresá desde la calculadora o usá otro.');
       else if (result === 'weak-password') setError('La contraseña es demasiado débil. Usá una más larga, con letras y números.');
-      else if (!(await checkInvite(token))) setStatus('invalid');
-      else setError('No se pudo crear la cuenta. Revisar el correo e intentar de nuevo.');
+      else if (typeof result === 'object' && result.status === 'failed') {
+        setError(`No se pudo crear la cuenta: ${result.message}`);
+      } else if (!(await checkInvite(token))) setStatus('invalid');
+      else setError('No se pudo crear la cuenta. Revisar el correo y el link de invitación.');
     } catch {
       setError('No se pudo conectar. Revisar la conexión e intentar de nuevo.');
     }

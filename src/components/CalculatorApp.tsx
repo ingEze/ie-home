@@ -68,18 +68,6 @@ export default function CalculatorApp() {
     setDraft((previous) => previous && { ...previous, form: { ...previous.form, [key]: value } });
   };
 
-  const addCategory = async (raw: string) => {
-    const name = raw.trim();
-    if (!name) return 'Escribir un nombre';
-    if (settings.categories.some((item) => item.name.toLowerCase() === name.toLowerCase())) return 'Esa categoría ya existe';
-    const id = crypto.randomUUID();
-    const saved = await update((previous) => ({
-      ...previous,
-      settings: { ...previous.settings, categories: [...previous.settings.categories, { ...category, id, name }] },
-    }));
-    if (saved) change('categoryId', id);
-    return saved ? null : 'No se pudo guardar';
-  };
 
   const save = async () => {
     setSubmitted(true);
@@ -113,7 +101,7 @@ export default function CalculatorApp() {
       {error && <Notice tone="danger">{error}</Notice>}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <ProductForm form={form} errors={visibleErrors} categories={settings.categories} onChange={change} onAddCategory={addCategory} />
+          <ProductForm form={form} errors={visibleErrors} categories={settings.categories} onChange={change} />
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" onClick={() => void save()}>{data.products.some((item) => item.id === draft.id) ? 'Guardar cambios' : 'Guardar producto'}</button>
             <button type="button" className="btn btn-secondary" onClick={reset}>Nuevo cálculo</button>
