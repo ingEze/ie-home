@@ -13,7 +13,7 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      if (await signIn(email.trim(), password)) location.reload();
+      if (await signIn(email.trim(), password)) location.replace('/');
       else setError('No se pudo ingresar. Revisar el correo, la contraseña y la conexión.');
     } catch {
       setError('No se pudo conectar. Revisar la configuración de Supabase.');

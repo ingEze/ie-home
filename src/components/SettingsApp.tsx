@@ -13,6 +13,7 @@ import type {
 } from '../lib/types'
 import { readNumber } from '../lib/validation'
 import Team from './Team'
+import ActivityLogs from './ActivityLogs'
 import { useStore } from './useStore'
 import { Field, Loading, Notice, Select } from './ui'
 
@@ -21,13 +22,30 @@ type Update = ReturnType<typeof useStore>['update']
 export default function SettingsApp() {
   const { data, error, update } = useStore()
   const [version, setVersion] = useState(0)
+  const [marginsOpen, setMarginsOpen] = useState(() => {
+    try {
+      return localStorage.getItem('ie-home:margins-open') !== 'false'
+    } catch {
+      return true
+    }
+  })
   if (!data) return <Loading error={error} />
   return (
     <div className="space-y-4">
       {error && <Notice tone="danger">{error}</Notice>}
       <General key={`g${version}`} data={data} update={update} />
       <CategoryManager data={data} update={update} />
-      <details className="panel group" open>
+      <details
+        className="panel group"
+        open={marginsOpen}
+        onToggle={(event) => {
+          const open = event.currentTarget.open
+          setMarginsOpen(open)
+          try {
+            localStorage.setItem('ie-home:margins-open', String(open))
+          } catch {}
+        }}
+      >
         <summary className="cursor-pointer list-none font-semibold">
           <span className="inline-flex min-h-11 w-full items-center justify-between gap-3">
             Márgenes por categoría
@@ -50,6 +68,7 @@ export default function SettingsApp() {
         </div>
       </details>
       {isCloud && <Team />}
+      {isCloud && <ActivityLogs />}
       {isCloud && (
         <Account
           data={data}

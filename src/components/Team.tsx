@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createInvite, getInvite, getRole, listMembers, removeMember, revokeInvite, type Invite, type Member } from '../lib/account';
+import { createInvite, getInvite, getRole, listMembers, removeMember, revokeInvite, setMemberName, type Invite, type Member } from '../lib/account';
 import { inviteLink, isLocalAddress } from '../lib/invites';
 import { Notice, Select } from './ui';
 
@@ -14,6 +14,8 @@ export default function Team() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState('');
+  const [editingName, setEditingName] = useState('');
+  const [nameDraft, setNameDraft] = useState('');
 
   const refresh = useCallback(async () => {
     if ((await getRole()) !== 'owner') return;
@@ -89,7 +91,42 @@ export default function Team() {
       <ul className="divide-y divide-line border-t border-line">
         {members.map((member) => (
           <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <span className="min-w-0 text-sm break-all">{member.email}<span className="block text-muted">{member.role === 'owner' ? 'Dueño' : 'Socio'}</span></span>
+              <div className="min-w-0 flex-1">
+                {editingName === member.user_id ? (
+                  <div className="flex max-w-sm flex-col gap-2 sm:flex-row">
+                    <input
+                      className="field"
+                      maxLength={40}
+                      aria-label={`Nombre de ${member.email}`}
+                      value={nameDraft}
+                      onChange={(event) => setNameDraft(event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={!nameDraft.trim()}
+                      onClick={() => void run(async () => {
+                        await setMemberName(member.user_id, nameDraft);
+                        setEditingName('');
+                      }, 'Nombre actualizado.')}
+                    >Guardar</button>
+                    <button type="button" className="btn btn-secondary" onClick={() => setEditingName('')}>Cancelar</button>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="text-left font-semibold underline decoration-line underline-offset-2"
+                      onClick={() => {
+                        setEditingName(member.user_id);
+                        setNameDraft(member.display_name || (member.role === 'owner' ? 'Eze' : 'Isaac'));
+                      }}
+                    >{member.display_name || (member.role === 'owner' ? 'Eze' : 'Isaac')}</button>
+                    <span className="block break-all text-sm text-muted">{member.email}</span>
+                    <span className="block text-xs text-muted">{member.role === 'owner' ? 'Dueño' : 'Socio'}</span>
+                  </>
+                )}
+              </div>
             {member.role === 'partner' && (pending === member.user_id ? (
               <span className="flex gap-2">
                 <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void run(() => removeMember(member.user_id), 'Cuenta eliminada.')}>Confirmar</button>

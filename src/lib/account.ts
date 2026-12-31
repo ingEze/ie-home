@@ -9,6 +9,7 @@ export interface Member {
   user_id: string;
   email: string;
   role: 'owner' | 'partner';
+  display_name: string;
 }
 
 async function call<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -24,13 +25,30 @@ export const revokeInvite = () => call<null>('ie_revoke_invite');
 export const checkInvite = (token: string) => call<boolean>('ie_check_invite', { p_token: token });
 export const listMembers = () => call<Member[]>('ie_list_members');
 export const removeMember = (userId: string) => call<null>('ie_remove_member', { p_user: userId });
+export const setMemberName = (userId: string, displayName: string) => call<null>('ie_set_member_name', {
+  p_user: userId,
+  p_name: displayName,
+});
+export const myName = () => call<string | null>('ie_my_name');
+export const listActivityLogs = () => call<Array<{
+  id: string;
+  actor_name: string;
+  actor_email: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  description: string;
+  created_at: string;
+}>>('ie_list_activity_logs');
+export const logActivity = (action: string, entityType: string, entityId: string, description: string) =>
+  call<null>('ie_log_activity', { p_action: action, p_entity_type: entityType, p_entity_id: entityId, p_description: description });
 
 export async function currentActor(): Promise<string> {
   try {
     const { data } = await client().auth.getSession();
     if (!data.session) return 'Local';
-    const role = await getRole();
-    return role === 'owner' ? 'Eze' : role === 'partner' ? 'Isaac' : 'Usuario';
+    const name = await myName();
+    return name || 'Usuario';
   } catch {
     return 'Usuario';
   }

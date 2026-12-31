@@ -60,6 +60,17 @@ export interface Sale {
   updatedBy?: string
 }
 
+export interface ActivityLog {
+  id: string
+  actorName: string
+  actorEmail: string
+  action: string
+  entityType: string
+  entityId: string
+  description: string
+  createdAt: string
+}
+
 export interface AppData {
   version: 1;
   settings: Settings;

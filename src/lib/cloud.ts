@@ -21,7 +21,15 @@ let instance: SupabaseClient | null = null;
 
 export function client(): SupabaseClient {
   if (isSecretKey(key!)) throw new NotAllowed('secret-key');
-  instance ??= createClient(url!, key!);
+  instance ??= createClient(url!, key!, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: localStorage,
+      storageKey: 'ie-home-auth',
+    },
+  });
   return instance;
 }
 

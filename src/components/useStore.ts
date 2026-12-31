@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCloud } from '../lib/cloud';
-import { currentActor } from '../lib/account';
+import { currentActor, logActivity } from '../lib/account';
 import { AuthRequired, Conflict, NotAllowed } from '../lib/errors';
 import { repository } from '../lib/repository';
 import { STORAGE_KEY } from '../lib/storage';
@@ -37,6 +37,10 @@ export function useStore() {
       if (problem instanceof AuthRequired || problem instanceof NotAllowed) {
         current.current = null;
         setData(null);
+        if (problem instanceof AuthRequired && isCloud && location.pathname !== '/login') {
+          location.replace('/login');
+          return;
+        }
       }
       setError(loadMessage(problem));
     }
@@ -69,6 +73,7 @@ export function useStore() {
     if (!current.current) return false;
     const previous = current.current;
     const next = change(previous);
+    const changedEntities: Array<{ type: string; id: string; description: string }> = [];
     if (isCloud) {
       const actor = await currentActor();
       next.settings.updatedBy = actor;
@@ -77,16 +82,40 @@ export function useStore() {
       const previousCategories = new Map(previous.settings.categories.map((item) => [item.id, item]));
       next.products = next.products.map((item) => {
         const old = previousProducts.get(item.id);
-        return old === item || JSON.stringify(old) === JSON.stringify(item) ? item : { ...item, updatedBy: actor };
+        const changed = old !== item && JSON.stringify(old) !== JSON.stringify(item);
+        if (changed) changedEntities.push({ type: 'product', id: item.id, description: item.name || 'Producto sin nombre' });
+        return changed ? { ...item, updatedBy: actor } : item;
       });
       next.sales = next.sales.map((item) => {
         const old = previousSales.get(item.id);
-        return old === item || JSON.stringify(old) === JSON.stringify(item) ? item : { ...item, updatedBy: actor };
+        const changed = old !== item && JSON.stringify(old) !== JSON.stringify(item);
+        if (changed) changedEntities.push({ type: 'sale', id: item.id, description: item.description || 'Venta' });
+        return changed ? { ...item, updatedBy: actor } : item;
       });
       next.settings.categories = next.settings.categories.map((item) => {
         const old = previousCategories.get(item.id);
-        return old === item || JSON.stringify(old) === JSON.stringify(item) ? item : { ...item, updatedBy: actor };
+        const changed = old !== item && JSON.stringify(old) !== JSON.stringify(item);
+        if (changed) changedEntities.push({ type: 'category', id: item.id, description: item.name });
+        return changed ? { ...item, updatedBy: actor } : item;
       });
+      for (const [id, item] of previousProducts) {
+        if (!next.products.some((current) => current.id === id)) {
+          changedEntities.push({ type: 'product', id, description: item.name || 'Producto eliminado' });
+        }
+      }
+      for (const [id, item] of previousSales) {
+        if (!next.sales.some((current) => current.id === id)) {
+          changedEntities.push({ type: 'sale', id, description: item.description || 'Venta eliminada' });
+        }
+      }
+      for (const [id, item] of previousCategories) {
+        if (!next.settings.categories.some((current) => current.id === id)) {
+          changedEntities.push({ type: 'category', id, description: item.name });
+        }
+      }
+      if (JSON.stringify(previous.settings) !== JSON.stringify(next.settings)) {
+        changedEntities.push({ type: 'settings', id: 'business', description: 'Ajustes del negocio' });
+      }
     }
     try {
       try {
@@ -106,6 +135,15 @@ export function useStore() {
     current.current = next;
     setData(next);
     setError('');
+    if (isCloud && changedEntities.length > 0) {
+      try {
+        await Promise.all(changedEntities.map((entity) =>
+          logActivity('update', entity.type, entity.id, entity.description)
+        ));
+      } catch {
+        setError('Los datos se guardaron, pero no se pudo registrar el historial.');
+      }
+    }
     return true;
   }), [enqueue, load]);
 

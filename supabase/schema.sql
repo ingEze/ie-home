@@ -23,6 +23,21 @@ create table if not exists public.ie_members (
   created_at timestamptz not null default now()
 );
 
+alter table public.ie_members
+  add column if not exists display_name text not null default '';
+
+create table if not exists public.ie_activity_logs (
+  id uuid primary key default gen_random_uuid(),
+  actor_user_id uuid references auth.users (id) on delete set null,
+  actor_name text not null,
+  actor_email text not null,
+  action text not null,
+  entity_type text not null,
+  entity_id text not null,
+  description text not null,
+  created_at timestamptz not null default now()
+);
+
 create unique index if not exists ie_members_one_owner on public.ie_members (role) where role = 'owner';
 
 create table if not exists public.ie_invites (
@@ -35,8 +50,9 @@ create table if not exists public.ie_invites (
 alter table public.ie_data enable row level security;
 alter table public.ie_members enable row level security;
 alter table public.ie_invites enable row level security;
+alter table public.ie_activity_logs enable row level security;
 
-revoke all on public.ie_data, public.ie_members, public.ie_invites from public, anon, authenticated;
+revoke all on public.ie_data, public.ie_members, public.ie_invites, public.ie_activity_logs from public, anon, authenticated;
 grant select, insert, update on public.ie_data to authenticated;
 
 create or replace function public.ie_my_role()
@@ -111,13 +127,99 @@ as $$
   select exists (select 1 from public.ie_invites where token = p_token and expires_at > now());
 $$;
 
+drop function if exists public.ie_list_members();
+
 create or replace function public.ie_list_members()
-returns table (user_id uuid, email text, role text)
+returns table (user_id uuid, email text, role text, display_name text)
 language plpgsql stable security definer set search_path = ''
 as $$
 begin
   perform public.ie_require_owner();
-  return query select m.user_id, m.email, m.role from public.ie_members m order by m.created_at;
+  return query select m.user_id, m.email, m.role, m.display_name from public.ie_members m order by m.created_at;
+end
+$$;
+
+create or replace function public.ie_set_member_name(p_user uuid, p_name text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if trim(coalesce(p_name, '')) = '' or length(trim(p_name)) > 40 then
+    raise exception 'invalid_name';
+  end if;
+  if not exists (
+    select 1 from public.ie_members
+    where user_id = auth.uid()
+      and (role = 'owner' or user_id = p_user)
+  ) then
+    raise exception 'not_allowed';
+  end if;
+  update public.ie_members
+  set display_name = trim(p_name)
+  where user_id = p_user;
+end
+$$;
+
+create or replace function public.ie_my_name()
+returns text
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(nullif(display_name, ''), split_part(email, '@', 1))
+  from public.ie_members
+  where user_id = auth.uid();
+$$;
+
+create or replace function public.ie_log_activity(
+  p_action text,
+  p_entity_type text,
+  p_entity_id text,
+  p_description text
+)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  member public.ie_members;
+begin
+  select * into member
+  from public.ie_members
+  where user_id = auth.uid();
+  if member.user_id is null then
+    raise exception 'not_member';
+  end if;
+  insert into public.ie_activity_logs (
+    actor_user_id, actor_name, actor_email, action, entity_type, entity_id, description
+  ) values (
+    auth.uid(),
+    coalesce(nullif(member.display_name, ''), split_part(member.email, '@', 1)),
+    member.email,
+    p_action,
+    p_entity_type,
+    p_entity_id,
+    p_description
+  );
+end
+$$;
+
+create or replace function public.ie_list_activity_logs()
+returns table (
+  id uuid,
+  actor_name text,
+  actor_email text,
+  action text,
+  entity_type text,
+  entity_id text,
+  description text,
+  created_at timestamptz
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  perform public.ie_require_owner();
+  return query
+  select l.id, l.actor_name, l.actor_email, l.action, l.entity_type, l.entity_id, l.description, l.created_at
+  from public.ie_activity_logs l
+  order by l.created_at desc;
 end
 $$;
 
@@ -184,13 +286,18 @@ $$;
 revoke all on function
   public.ie_my_role(), public.ie_is_member(), public.ie_require_owner(), public.ie_create_invite(integer),
   public.ie_get_invite(), public.ie_revoke_invite(), public.ie_check_invite(uuid), public.ie_list_members(),
-  public.ie_remove_member(uuid), public.ie_handle_new_user(), public.ie_set_owner(text)
+  public.ie_remove_member(uuid), public.ie_handle_new_user(), public.ie_set_owner(text),
+  public.ie_set_member_name(uuid, text), public.ie_my_name(), public.ie_log_activity(text, text, text, text),
+  public.ie_list_activity_logs()
 from public, anon, authenticated;
 
 grant execute on function
   public.ie_my_role(), public.ie_is_member(), public.ie_create_invite(integer), public.ie_get_invite(),
-  public.ie_revoke_invite(), public.ie_list_members(), public.ie_remove_member(uuid)
+  public.ie_revoke_invite(), public.ie_list_members(), public.ie_remove_member(uuid),
+  public.ie_set_member_name(uuid, text), public.ie_my_name(), public.ie_log_activity(text, text, text, text)
 to authenticated;
+
+grant execute on function public.ie_list_activity_logs() to authenticated;
 
 grant execute on function public.ie_check_invite(uuid) to anon, authenticated;
 
