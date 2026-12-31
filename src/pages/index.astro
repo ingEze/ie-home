@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import CalculatorApp from '../components/CalculatorApp';
+---
+
+<Layout title="Calculadora" heading="Calculadora de precios">
+  <CalculatorApp client:only="react" />
+</Layout>

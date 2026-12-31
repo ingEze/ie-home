@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import StatisticsApp from '../components/StatisticsApp';
+---
+
+<Layout title="Estadísticas" heading="Estadísticas de ventas">
+  <StatisticsApp client:only="react" />
+</Layout>

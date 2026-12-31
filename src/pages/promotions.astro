@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PromotionsApp from '../components/PromotionsApp';
+---
+
+<Layout title="Promociones" heading="Promociones y combos">
+  <PromotionsApp client:only="react" />
+</Layout>

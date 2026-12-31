@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SalesApp from '../components/SalesApp';
+---
+
+<Layout title="Ventas" heading="Registrar ventas">
+  <SalesApp client:only="react" />
+</Layout>

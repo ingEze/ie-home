@@ -1,0 +1,96 @@
+---
+import '@fontsource-variable/public-sans';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  heading: string;
+}
+
+const { title, heading } = Astro.props;
+const links = [
+  { href: '/', label: 'Calculadora' },
+  { href: '/products', label: 'Productos' },
+  { href: '/promotions', label: 'Promociones' },
+  { href: '/sales', label: 'Ventas' },
+  { href: '/dashboard', label: 'Panel' },
+  { href: '/stats', label: 'Estadísticas' },
+  { href: '/settings', label: 'Ajustes' },
+];
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="IE Home: calculadora de costos, precios y rentabilidad." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} | IE Home</title>
+  </head>
+  <body>
+    <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
+      <div class="mx-auto flex min-w-0 max-w-6xl items-center justify-between px-3 sm:px-4">
+        <a href="/" class="flex min-h-14 items-center gap-2.5 py-2">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
+          <span class="text-lg font-bold tracking-tight">IE Home</span>
+        </a>
+        <nav aria-label="Principal" class="hidden items-center md:flex">
+          {links.map((link) => (
+            <a
+              href={link.href}
+              aria-current={path === link.href ? 'page' : undefined}
+              class="flex min-h-14 items-center border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink"
+            >{link.label}</a>
+          ))}
+        </nav>
+        <button id="nav-open" type="button" class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-white md:hidden" aria-label="Abrir menú" aria-controls="nav-drawer" aria-expanded="false">
+          <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+      </div>
+    </header>
+    <dialog id="nav-drawer" class="nav-drawer" aria-labelledby="nav-title">
+      <div class="nav-sheet">
+        <div class="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 id="nav-title" class="font-semibold">Navegación</h2>
+          <button id="nav-close" type="button" class="inline-flex size-11 items-center justify-center rounded-lg border border-line" aria-label="Cerrar menú">×</button>
+        </div>
+        <nav aria-label="Principal" class="grid gap-1 p-3">
+          {links.map((link) => (
+            <a
+              href={link.href}
+              aria-current={path === link.href ? 'page' : undefined}
+              class="flex min-h-11 items-center rounded-lg px-4 py-3 text-sm font-medium text-muted transition-colors hover:bg-brand-soft hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand"
+            >{link.label}</a>
+          ))}
+        </nav>
+      </div>
+    </dialog>
+    <main class="mx-auto min-w-0 max-w-6xl px-3 py-5 sm:px-4 sm:py-8">
+      <h1 class="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">{heading}</h1>
+      <slot />
+      <noscript><p class="panel">Esta aplicación necesita JavaScript activado.</p></noscript>
+    </main>
+    <script>
+      const drawer = document.querySelector<HTMLDialogElement>('#nav-drawer');
+      const openButton = document.querySelector<HTMLButtonElement>('#nav-open');
+      const closeButton = document.querySelector<HTMLButtonElement>('#nav-close');
+      openButton?.addEventListener('click', () => {
+        drawer?.showModal();
+        openButton.setAttribute('aria-expanded', 'true');
+      });
+      const close = () => {
+        drawer?.close();
+        openButton?.setAttribute('aria-expanded', 'false');
+        openButton?.focus();
+      };
+      closeButton?.addEventListener('click', close);
+      drawer?.addEventListener('click', (event) => {
+        if (event.target === drawer) close();
+      });
+      drawer?.addEventListener('close', () => openButton?.setAttribute('aria-expanded', 'false'));
+    </script>
+  </body>
+</html>

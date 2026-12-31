@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProductsApp from '../components/ProductsApp';
+---
+
+<Layout title="Productos" heading="Productos guardados">
+  <ProductsApp client:only="react" />
+</Layout>
